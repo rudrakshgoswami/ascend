@@ -1,0 +1,115 @@
+import { useSyncExternalStore } from 'react'
+
+export type State = {
+  /** date key -> slot ids eaten */
+  mealsDone: Record<string, string[]>
+  /** date key -> exercise id -> number of sets completed */
+  setsDone: Record<string, Record<string, number>>
+  /** date key -> body weight in kg */
+  weights: Record<string, number>
+  /** exercise id -> what you used last time, e.g. "7.5 kg" or "feet on bed + bag" */
+  loads: Record<string, string>
+  startWeight: number
+  goalWeight: number
+}
+
+const KEY = 'aesthetic.v1'
+
+const EMPTY: State = {
+  mealsDone: {},
+  setsDone: {},
+  weights: {},
+  loads: {},
+  startWeight: 45,
+  goalWeight: 58,
+}
+
+function read(): State {
+  if (typeof localStorage === 'undefined') return EMPTY
+  try {
+    const raw = localStorage.getItem(KEY)
+    if (!raw) return EMPTY
+    // Merge over EMPTY so a state saved by an older version never reads back undefined.
+    return { ...EMPTY, ...(JSON.parse(raw) as Partial<State>) }
+  } catch {
+    return EMPTY
+  }
+}
+
+let state: State = read()
+const listeners = new Set<() => void>()
+
+function subscribe(fn: () => void) {
+  listeners.add(fn)
+  return () => {
+    listeners.delete(fn)
+  }
+}
+
+/** Returns the same object until setState replaces it, which is what useSyncExternalStore requires. */
+function snapshot() {
+  return state
+}
+
+export function setState(update: (s: State) => State) {
+  state = update(state)
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state))
+  } catch {
+    // Private browsing or a full quota — the app still works for this session.
+  }
+  listeners.forEach((l) => l())
+}
+
+export function useStore(): State {
+  return useSyncExternalStore(subscribe, snapshot, snapshot)
+}
+
+export function dateKey(d: Date = new Date()): string {
+  const y = d.getFullYear()
+  const m = String(d.getMonth() + 1).padStart(2, '0')
+  const day = String(d.getDate()).padStart(2, '0')
+  return `${y}-${m}-${day}`
+}
+
+export function toggleMeal(date: string, slotId: string) {
+  setState((s) => {
+    const done = s.mealsDone[date] ?? []
+    const next = done.includes(slotId) ? done.filter((x) => x !== slotId) : [...done, slotId]
+    return { ...s, mealsDone: { ...s.mealsDone, [date]: next } }
+  })
+}
+
+/** Cycles 0 → 1 → … → total → 0 so one tap advances and a long run can be cleared. */
+export function bumpSet(date: string, exerciseId: string, total: number) {
+  setState((s) => {
+    const day = s.setsDone[date] ?? {}
+    const current = day[exerciseId] ?? 0
+    const next = current >= total ? 0 : current + 1
+    return { ...s, setsDone: { ...s.setsDone, [date]: { ...day, [exerciseId]: next } } }
+  })
+}
+
+export function setLoad(exerciseId: string, value: string) {
+  setState((s) => ({ ...s, loads: { ...s.loads, [exerciseId]: value } }))
+}
+
+export function logWeight(date: string, kg: number) {
+  setState((s) => ({ ...s, weights: { ...s.weights, [date]: kg } }))
+}
+
+export function removeWeight(date: string) {
+  setState((s) => {
+    const next = { ...s.weights }
+    delete next[date]
+    return { ...s, weights: next }
+  })
+}
+
+export function setGoals(startWeight: number, goalWeight: number) {
+  setState((s) => ({ ...s, startWeight, goalWeight }))
+}
+
+export function resetAll() {
+  setState(() => ({ ...EMPTY }))
+}
