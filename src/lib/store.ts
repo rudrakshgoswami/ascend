@@ -113,3 +113,39 @@ export function setGoals(startWeight: number, goalWeight: number) {
 export function resetAll() {
   setState(() => ({ ...EMPTY }))
 }
+
+/** The whole log as the body of a backup file. */
+export function exportState(): string {
+  return JSON.stringify({ app: 'aesthetic', version: 1, exportedAt: new Date().toISOString(), state }, null, 2)
+}
+
+const isRecord = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
+const isNum = (v: unknown) => typeof v === 'number' && Number.isFinite(v)
+const everyValue = (v: unknown, ok: (x: unknown) => boolean) =>
+  isRecord(v) && Object.values(v as Record<string, unknown>).every(ok)
+
+/**
+ * Replaces everything with a backup file's contents, rejecting anything that is not
+ * one of ours — a wrong shape saved here would crash the app on every launch, not once.
+ */
+export function importState(json: string): void {
+  let file: { app?: unknown; state?: unknown }
+  try {
+    file = JSON.parse(json) as { app?: unknown; state?: unknown }
+  } catch {
+    throw new Error('Not an Aesthetic backup file.') // never show the user a raw parser message
+  }
+  if (file.app !== 'aesthetic' || !isRecord(file.state)) throw new Error('Not an Aesthetic backup file.')
+
+  const next: State = { ...EMPTY, ...(file.state as Partial<State>) }
+  const ok =
+    everyValue(next.mealsDone, (v) => Array.isArray(v) && v.every((x) => typeof x === 'string')) &&
+    everyValue(next.setsDone, (v) => everyValue(v, isNum)) &&
+    everyValue(next.weights, isNum) &&
+    everyValue(next.loads, (v) => typeof v === 'string') &&
+    isNum(next.startWeight) &&
+    isNum(next.goalWeight)
+  if (!ok) throw new Error('That backup file is damaged.')
+
+  setState(() => next)
+}

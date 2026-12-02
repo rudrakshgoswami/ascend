@@ -1,6 +1,6 @@
-import { useState } from 'react'
-import { Plus, Trash2 } from 'lucide-react'
-import { dateKey, logWeight, removeWeight, resetAll, useStore } from '../lib/store.ts'
+import { useRef, useState } from 'react'
+import { Download, Plus, Trash2, Upload } from 'lucide-react'
+import { dateKey, exportState, importState, logWeight, removeWeight, resetAll, useStore } from '../lib/store.ts'
 import { Card, Eyebrow, Note, PageTitle, Screen, SectionHeading, Stat } from '../components/ui.tsx'
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
@@ -62,6 +62,8 @@ function Chart({ points, goal }: { points: { date: string; kg: number }[]; goal:
 export default function Progress() {
   const store = useStore()
   const [entry, setEntry] = useState('')
+  const [backupNote, setBackupNote] = useState<string | null>(null)
+  const filePicker = useRef<HTMLInputElement>(null)
 
   const points = Object.entries(store.weights)
     .map(([date, kg]) => ({ date, kg }))
@@ -92,6 +94,50 @@ export default function Progress() {
       tone = 'gold'
     } else {
       verdict = `You are gaining ${rate.toFixed(2)} kg a week. That is exactly the window you want. Change nothing.`
+    }
+  }
+
+  async function backup() {
+    const name = `aesthetic-backup-${dateKey()}.json`
+    const file = new File([exportState()], name, { type: 'application/json' })
+
+    // Share sheet first: a file sitting in this phone's Downloads is not much of a backup.
+    if (navigator.canShare?.({ files: [file] })) {
+      try {
+        await navigator.share({ files: [file] })
+        return
+      } catch (err) {
+        if (err instanceof Error && err.name === 'AbortError') return
+        // Sharing is unavailable for some other reason — fall through to a plain download.
+      }
+    }
+
+    // In the document and revoked late: a detached anchor, or a URL revoked in the same
+    // tick as the click, silently cancels the download in some browsers.
+    const url = URL.createObjectURL(file)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = name
+    a.style.display = 'none'
+    document.body.append(a)
+    a.click()
+    setTimeout(() => {
+      a.remove()
+      URL.revokeObjectURL(url)
+    }, 10_000)
+    setBackupNote(`Saved ${name} to your downloads.`)
+  }
+
+  async function restore(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // so picking the same file again still fires a change
+    if (!file) return
+    if (!confirm('Restoring replaces every meal, set and weigh-in currently on this phone. Continue?')) return
+    try {
+      importState(await file.text())
+      setBackupNote('Restored.')
+    } catch (err) {
+      setBackupNote(err instanceof Error ? err.message : 'Could not read that file.')
     }
   }
 
@@ -209,6 +255,36 @@ export default function Progress() {
           on about seven hours — that is the floor.
         </Note>
       </div>
+
+      <SectionHeading title="Backup" aside="Nothing syncs" />
+      <Card className="mb-8 p-4">
+        <div className="flex gap-3">
+          <button
+            onClick={backup}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-gold/35 bg-gold/[0.08] py-3 text-[12.5px] text-gold active:scale-[0.98] transition-transform"
+          >
+            <Download size={15} /> Export
+          </button>
+          <button
+            onClick={() => filePicker.current?.click()}
+            className="flex flex-1 items-center justify-center gap-2 rounded-xl border border-line bg-surface-2 py-3 text-[12.5px] text-cream active:scale-[0.98] transition-transform"
+          >
+            <Upload size={15} /> Restore
+          </button>
+        </div>
+        <input
+          ref={filePicker}
+          type="file"
+          accept="application/json,.json"
+          onChange={restore}
+          className="hidden"
+          aria-hidden="true"
+        />
+        <div className="mt-3 border-t border-line pt-2.5 text-[11.5px] text-faint">
+          {backupNote ??
+            "Export hands the file to your share sheet — put it in Drive or WhatsApp. Clearing Chrome's data erases everything here, and that file is the only way back."}
+        </div>
+      </Card>
 
       <div className="mt-10 text-center">
         <button

@@ -21,5 +21,7 @@
 
     "types": ["vite/client", "vite-plugin-pwa/client"]
   },
-  "include": ["src"]
+  "include": ["src"],
+  // Run by node --test, which strips the types itself; it imports node: builtins this app has no types for.
+  "exclude": ["src/**/*.test.ts"]
 }

@@ -9,7 +9,8 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/make-icons.mjs",
-    "preview:pages": "vite preview --port 4173 --base /aesthetic/"
+    "preview:pages": "vite preview --port 4173 --base /aesthetic/",
+    "test": "node --test src/lib/store.test.ts"
   },
   "dependencies": {
     "lucide-react": "^1.86.0",
