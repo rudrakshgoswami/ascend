@@ -1,9 +1,22 @@
-import { BUDGET, DAILY_TARGET, DIET_RULES, FROM_HOME, MEALS, SHOPPING } from '../data/diet.ts'
+import { useState } from 'react'
+import { CalendarPlus } from 'lucide-react'
+import { ALARM_SLOTS, BUDGET, DAILY_TARGET, DIET_RULES, FROM_HOME, MEALS, SHOPPING } from '../data/diet.ts'
 import { Card, Eyebrow, Note, PageTitle, Pill, Screen, SectionHeading, Stat } from '../components/ui.tsx'
+import { alarmsIcs } from '../lib/calendar.ts'
+import { handOffFile } from '../lib/files.ts'
 
 const rupee = (n: number) => `₹${n.toLocaleString('en-IN')}`
 
 export default function Diet() {
+  const [note, setNote] = useState<string | null>(null)
+
+  async function addAlarms() {
+    const file = new File([alarmsIcs(ALARM_SLOTS)], 'ascend-alarms.ics', { type: 'text/calendar' })
+    if ((await handOffFile(file)) === 'downloaded') {
+      setNote('Saved ascend-alarms.ics to your downloads. Import it at calendar.google.com → Settings → Import, and it syncs to your phone.')
+    }
+  }
+
   return (
     <Screen>
       <PageTitle kicker="Nutrition" title="The Diet" />
@@ -58,6 +71,20 @@ export default function Diet() {
           </Card>
         ))}
       </div>
+
+      <SectionHeading title="Alarms" aside="The app cannot nag you. A calendar can." />
+      <Card className="mb-8 p-4">
+        <button
+          onClick={addAlarms}
+          className="flex w-full items-center justify-center gap-2 rounded-xl border border-gold/35 bg-gold/[0.08] py-3 text-[12.5px] text-gold active:scale-[0.98] transition-transform"
+        >
+          <CalendarPlus size={15} /> Get the {ALARM_SLOTS.length} daily alarms
+        </button>
+        <div className="mt-3 border-t border-line pt-2.5 text-[11.5px] leading-relaxed text-faint">
+          {note ??
+            'Saves a calendar file. Open it with Google Calendar once and every slot repeats daily with a reminder five minutes before — including 5:30 and 7:45, which are the two you will otherwise miss at work.'}
+        </div>
+      </Card>
 
       <SectionHeading title="Monthly shopping" aside="Buy once, store it" />
       <Card className="mb-3 p-5">

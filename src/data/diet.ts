@@ -157,6 +157,9 @@ export const SLOTS: Slot[] = [
 
 export const MEALS = SLOTS.filter((s) => s.kind === 'meal')
 
+/** Everything worth an alarm — every slot but waking up, which you already have one for. */
+export const ALARM_SLOTS = SLOTS.filter((s) => s.id !== 'wake')
+
 export const DAILY_TARGET = {
   kcal: MEALS.reduce((n, m) => n + (m.kcal ?? 0), 0),
   protein: MEALS.reduce((n, m) => n + (m.protein ?? 0), 0),
