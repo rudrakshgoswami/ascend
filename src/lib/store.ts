@@ -13,6 +13,8 @@ export type State = {
   goalWeight: number
 }
 
+// Named before the app was called Ascend, and deliberately left alone: the origin did not
+// change with the rename, so every meal, set and weigh-in already on the phone still loads.
 const KEY = 'aesthetic.v1'
 
 const EMPTY: State = {
@@ -116,7 +118,7 @@ export function resetAll() {
 
 /** The whole log as the body of a backup file. */
 export function exportState(): string {
-  return JSON.stringify({ app: 'aesthetic', version: 1, exportedAt: new Date().toISOString(), state }, null, 2)
+  return JSON.stringify({ app: 'ascend', version: 1, exportedAt: new Date().toISOString(), state }, null, 2)
 }
 
 const isRecord = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -133,9 +135,11 @@ export function importState(json: string): void {
   try {
     file = JSON.parse(json) as { app?: unknown; state?: unknown }
   } catch {
-    throw new Error('Not an Aesthetic backup file.') // never show the user a raw parser message
+    throw new Error('Not an Ascend backup file.') // never show the user a raw parser message
   }
-  if (file.app !== 'aesthetic' || !isRecord(file.state)) throw new Error('Not an Aesthetic backup file.')
+  // 'aesthetic' is what this app was called before, so files exported then still restore.
+  const ours = file.app === 'ascend' || file.app === 'aesthetic'
+  if (!ours || !isRecord(file.state)) throw new Error('Not an Ascend backup file.')
 
   const next: State = { ...EMPTY, ...(file.state as Partial<State>) }
   const ok =

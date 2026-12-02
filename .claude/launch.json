@@ -2,13 +2,13 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "aesthetic",
+      "name": "ascend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev"],
       "port": 5173
     },
     {
-      "name": "aesthetic-prod",
+      "name": "ascend-prod",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "preview:pages"],
       "port": 4173,

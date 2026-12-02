@@ -4,7 +4,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { VitePWA } from 'vite-plugin-pwa'
 
 // Served from a GitHub Pages project subpath in production, root in dev.
-const base = process.env.GITHUB_PAGES === 'true' ? '/aesthetic/' : '/'
+const base = process.env.GITHUB_PAGES === 'true' ? '/ascend/' : '/'
 
 export default defineConfig({
   base,
@@ -15,8 +15,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
       manifest: {
-        name: 'Aesthetic — Build Plan',
-        short_name: 'Aesthetic',
+        name: 'Ascend — Build Plan',
+        short_name: 'Ascend',
         description: 'Diet and training plan for building an aesthetic physique.',
         theme_color: '#0B0B0D',
         background_color: '#0B0B0D',

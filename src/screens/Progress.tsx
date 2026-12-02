@@ -98,7 +98,7 @@ export default function Progress() {
   }
 
   async function backup() {
-    const name = `aesthetic-backup-${dateKey()}.json`
+    const name = `ascend-backup-${dateKey()}.json`
     const file = new File([exportState()], name, { type: 'application/json' })
 
     // Share sheet first: a file sitting in this phone's Downloads is not much of a backup.

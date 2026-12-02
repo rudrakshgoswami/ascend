@@ -1,5 +1,5 @@
 {
-  "name": "aesthetic",
+  "name": "ascend",
   "private": true,
   "version": "1.0.0",
   "type": "module",
@@ -9,7 +9,7 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "icons": "node scripts/make-icons.mjs",
-    "preview:pages": "vite preview --port 4173 --base /aesthetic/",
+    "preview:pages": "vite preview --port 4173 --base /ascend/",
     "test": "node --test src/lib/store.test.ts"
   },
   "dependencies": {

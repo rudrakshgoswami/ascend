@@ -20,13 +20,13 @@ test('rejects files that are not ours, and damaged ones', () => {
   for (const bad of [
     '{"hello":true}',
     '{"app":"something-else","state":{}}',
-    '{"app":"aesthetic"}',
-    '{"app":"aesthetic","state":{"weights":{"2026-01-04":"46.2"}}}',
-    '{"app":"aesthetic","state":{"weights":[]}}',
-    '{"app":"aesthetic","state":{"mealsDone":{"2026-01-04":[1]}}}',
-    '{"app":"aesthetic","state":{"setsDone":{"2026-01-04":{"pull-up":"3"}}}}',
-    '{"app":"aesthetic","state":{"loads":{"pull-up":9}}}',
-    '{"app":"aesthetic","state":{"goalWeight":null}}',
+    '{"app":"ascend"}',
+    '{"app":"ascend","state":{"weights":{"2026-01-04":"46.2"}}}',
+    '{"app":"ascend","state":{"weights":[]}}',
+    '{"app":"ascend","state":{"mealsDone":{"2026-01-04":[1]}}}',
+    '{"app":"ascend","state":{"setsDone":{"2026-01-04":{"pull-up":"3"}}}}',
+    '{"app":"ascend","state":{"loads":{"pull-up":9}}}',
+    '{"app":"ascend","state":{"goalWeight":null}}',
     'not json at all',
   ]) {
     assert.throws(() => importState(bad), `should have rejected ${bad}`)
@@ -34,8 +34,13 @@ test('rejects files that are not ours, and damaged ones', () => {
 })
 
 test('a backup from an older version keeps the defaults for keys it lacks', () => {
-  importState('{"app":"aesthetic","state":{"weights":{"2026-01-04":46.2}}}')
+  importState('{"app":"ascend","state":{"weights":{"2026-01-04":46.2}}}')
   const s = JSON.parse(exportState()).state
   assert.equal(s.startWeight, 45)
   assert.deepEqual(s.loads, {})
+})
+
+test('a file exported while the app was still called Aesthetic still restores', () => {
+  importState('{"app":"aesthetic","state":{"weights":{"2025-12-01":44.8}}}')
+  assert.equal(JSON.parse(exportState()).state.weights['2025-12-01'], 44.8)
 })

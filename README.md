@@ -1,4 +1,4 @@
-# Aesthetic
+# Ascend
 
 A personal diet and home-training app, built as an installable PWA. Opens full-screen from the Android home screen, works offline, stores everything on the device.
 
@@ -18,7 +18,7 @@ Built for one specific case: 168 cm, 45 kg, a ₹1,500/month food budget, a 9-to
 
 ## Install it on your phone
 
-1. Open the live app: **https://rudrakshgoswami.github.io/aesthetic/**
+1. Open the live app: **https://rudrakshgoswami.github.io/ascend/**
 2. Chrome menu (⋮) → **Add to Home screen** → **Install**
 3. Launch it from the home screen. It runs full-screen with no browser bar and works without a connection.
 
