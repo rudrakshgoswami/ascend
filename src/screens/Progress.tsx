@@ -1,6 +1,16 @@
 import { useRef, useState } from 'react'
 import { Download, Plus, Trash2, Upload } from 'lucide-react'
-import { dateKey, exportState, importState, logWeight, removeWeight, resetAll, useStore } from '../lib/store.ts'
+import {
+  adherence,
+  dateKey,
+  exportState,
+  importState,
+  logWeight,
+  removeWeight,
+  resetAll,
+  useStore,
+} from '../lib/store.ts'
+import { MEALS } from '../data/diet.ts'
 import { Card, Eyebrow, Note, PageTitle, Screen, SectionHeading, Stat } from '../components/ui.tsx'
 
 const SHORT_DATE = new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short' })
@@ -83,11 +93,22 @@ export default function Progress() {
     if (days >= 7) rate = ((last.kg - first.kg) / days) * 7
   }
 
+  const meals = adherence(store.mealsDone, MEALS)
+
   let verdict = 'Log your weight each Sunday morning, before eating. Two entries and this starts telling you something.'
   let tone: 'muted' | 'gold' = 'muted'
   if (rate !== null) {
     if (rate < 0.1) {
-      verdict = `You are gaining ${rate.toFixed(2)} kg a week — effectively flat. Add 100 ml milk and 1 tbsp of peanuts to the daily total and check again in two weeks.`
+      // A stall means the plan is too small OR it is not being eaten, and the two call for
+      // opposite responses. The ticks decide it; without them this would be a coin flip.
+      const flat = `You are gaining ${rate.toFixed(2)} kg a week — effectively flat.`
+      if (!meals) {
+        verdict = `${flat} Tick your meals off for a fortnight before changing anything — a stall means either the plan is too small or it is not going down, and there is no way to tell yet.`
+      } else if (meals.criticalPct < 80) {
+        verdict = `${flat} Do not add food: over the last ${meals.daysCounted} days you ate only ${meals.criticalPct}% of the three snacks that carry the entire surplus. The plan is not what is failing. Fix 5:30 PM.`
+      } else {
+        verdict = `${flat} You are hitting ${meals.criticalPct}% of the three snacks, so the plan itself is too small — add 100 ml milk and 1 tbsp of peanuts to the daily total and check again in two weeks.`
+      }
       tone = 'gold'
     } else if (rate > 0.55) {
       verdict = `You are gaining ${rate.toFixed(2)} kg a week. Past 0.5 the extra is mostly fat — drop the 7:00 AM banana first.`
@@ -177,6 +198,27 @@ export default function Progress() {
       <Card className="mb-3 px-3 py-4">
         <Chart points={points} goal={store.goalWeight} />
       </Card>
+      {meals ? (
+        <Card className="mb-3 p-4">
+          <div className="flex items-baseline justify-between gap-3">
+            <Eyebrow>Eaten · last {meals.daysCounted} days</Eyebrow>
+            <span className="font-display text-[17px] tnum text-cream">{meals.pct}%</span>
+          </div>
+          <div className="mt-3 h-[3px] overflow-hidden rounded-full bg-white/[0.07]">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-gold-bright to-gold-dim transition-[width] duration-700"
+              style={{ width: `${meals.pct}%` }}
+            />
+          </div>
+          <div className="mt-2.5 flex justify-between gap-3 text-[11.5px] text-faint">
+            <span>The three snacks that carry the surplus</span>
+            <span className={`tnum ${meals.criticalPct >= 80 ? 'text-good' : 'text-warn'}`}>
+              {meals.criticalPct}%
+            </span>
+          </div>
+        </Card>
+      ) : null}
+
       <div className="mb-8">
         <Note tone={tone}>{verdict}</Note>
       </div>

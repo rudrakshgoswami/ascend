@@ -153,3 +153,60 @@ export function importState(json: string): void {
 
   setState(() => next)
 }
+
+export type Adherence = {
+  /** Share of every meal slot ticked, 0-100. */
+  pct: number
+  /** Share of the slots marked critical — the snacks the whole surplus rides on. */
+  criticalPct: number
+  daysCounted: number
+}
+
+/**
+ * How much of the plan was actually eaten over the days before today. Today is left out:
+ * a day still in progress always looks like missed meals. Null until a week of history
+ * exists, because the scale's verdict leans on this and a guess is worse than silence.
+ */
+export function adherence(
+  mealsDone: State['mealsDone'],
+  slots: { id: string; critical?: boolean }[],
+  today: Date = new Date(),
+  days = 14,
+): Adherence | null {
+  const ids = slots.map((s) => s.id)
+  const criticalIds = slots.filter((s) => s.critical).map((s) => s.id)
+
+  // Days before the first one he ever ticked are not misses, they are days he had no app.
+  const firstLogged = Object.keys(mealsDone)
+    .filter((d) => (mealsDone[d]?.length ?? 0) > 0)
+    .sort()[0]
+  if (!firstLogged) return null
+
+  let ticked = 0
+  let possible = 0
+  let criticalTicked = 0
+  let criticalPossible = 0
+  let daysCounted = 0
+
+  for (let back = 1; back <= days; back++) {
+    const d = new Date(today)
+    d.setDate(d.getDate() - back)
+    const key = dateKey(d)
+    if (key < firstLogged) continue
+
+    const done = mealsDone[key] ?? []
+    daysCounted++
+    possible += ids.length
+    criticalPossible += criticalIds.length
+    ticked += ids.filter((id) => done.includes(id)).length
+    criticalTicked += criticalIds.filter((id) => done.includes(id)).length
+  }
+
+  if (daysCounted < 7 || possible === 0) return null
+
+  return {
+    pct: Math.round((ticked / possible) * 100),
+    criticalPct: criticalPossible === 0 ? 0 : Math.round((criticalTicked / criticalPossible) * 100),
+    daysCounted,
+  }
+}
